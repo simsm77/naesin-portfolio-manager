@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>내신 포트폴리오 매니저</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-grid">
+      <div>
+        <p class="eyebrow">2022 개정 교육과정 미적분Ⅰ 수행평가</p>
+        <h1>내신 포트폴리오 매니저</h1>
+        <p class="subtitle">공부 시간의 한계효율을 이용한 과목별 최적 투자 시간 설계</p>
+        <p class="header-copy">
+          공부 시간을 단순히 많이 확보하는 것이 아니라, 추가 1시간의 한계효율을 비교하여
+          과목별 공부 시간을 배분하는 미적분 기반 시뮬레이터입니다.
+        </p>
+      </div>
+      <div class="notice-box">
+        예상 점수는 확정적 예측값이 아니라 과거 학습 효율을 바탕으로 계산한 의사결정 보조 지표입니다.
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="principles" aria-labelledby="principle-title">
+      <div class="section-heading">
+        <p class="eyebrow">탐구 원리</p>
+        <h2 id="principle-title">평균변화율에서 최적 배분까지</h2>
+      </div>
+      <div class="principle-grid">
+        <article class="principle-card">
+          <h3>평균변화율</h3>
+          <p class="formula">ΔS / T</p>
+          <p>시험 간 점수 변화량을 준비 시간으로 나누어 시간당 상승량을 계산합니다.</p>
+        </article>
+        <article class="principle-card">
+          <h3>함수 모델</h3>
+          <p class="formula">Sᵢ(t)=Sᵢ,₀+Aᵢ(1-e<sup>-kᵢt</sup>)</p>
+          <p>공부 시간이 늘수록 점수는 오르지만 상승폭은 줄어드는 체감효과를 반영합니다.</p>
+        </article>
+        <article class="principle-card">
+          <h3>한계효율</h3>
+          <p class="formula">Sᵢ'(t)=Aᵢkᵢe<sup>-kᵢt</sup></p>
+          <p>지금 추가 1시간을 넣었을 때 기대되는 순간적인 점수 상승률입니다.</p>
+        </article>
+        <article class="principle-card">
+          <h3>최적 배분</h3>
+          <p class="formula">Pᵢ=Dᵢ(t)×Wᵢ×Gᵢ×Rᵢ</p>
+          <p>한계효율, 진로 중요도, 등급 경계, 신뢰도를 함께 비교해 시간을 배정합니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="input-panel">
+        <div class="panel-card">
+          <div class="section-heading compact">
+            <p class="eyebrow">전체 설정</p>
+            <h2>공부 시간 조건</h2>
+          </div>
+          <div class="form-grid two">
+            <label>
+              총 공부 가능 시간 H
+              <input id="totalHours" type="number" min="0" step="1" value="60">
+            </label>
+            <label>
+              시간 배분 단위 step
+              <input id="stepSize" type="number" min="0.25" step="0.25" value="1">
+            </label>
+            <label>
+              등급 경계 중요도 b
+              <input id="gradeBonusB" type="number" min="0" step="0.1" value="1">
+            </label>
+            <label>
+              우선순위 계산 방식
+              <select id="priorityMode">
+                <option value="discrete">실제 step 증가량 Dᵢ(t)</option>
+                <option value="derivative">도함수 근사 Sᵢ'(t)</option>
+              </select>
+            </label>
+            <label class="span-two">
+              진로 유형
+              <select id="careerType">
+                <option value="medical">의학 계열</option>
+                <option value="engineering">공학 계열</option>
+                <option value="balanced">균형형</option>
+                <option value="custom">사용자 지정</option>
+              </select>
+            </label>
+          </div>
+          <p class="helper-text">진로 유형을 선택하면 과목명과 일치하는 기본 중요도 Wᵢ가 제안됩니다. 사용자가 직접 수정할 수 있습니다.</p>
+          <p class="helper-text">저장 기능을 사용할 경우 데이터는 서버로 전송되지 않고 내 브라우저에만 저장됨.</p>
+          <div class="button-row">
+            <button id="loadSampleBtn" class="primary">샘플 데이터 불러오기</button>
+            <button id="addSubjectBtn">과목 추가</button>
+            <button id="saveDataBtn">내 브라우저에 저장</button>
+            <button id="loadSavedBtn">저장 데이터 불러오기</button>
+            <button id="clearDataBtn" class="danger">초기화</button>
+          </div>
+        </div>
+
+        <div id="validationMessages" class="message-stack" aria-live="polite"></div>
+
+        <div class="panel-card">
+          <div class="section-heading compact">
+            <p class="eyebrow">과목 입력</p>
+            <h2>과목별 성적과 시험 기록</h2>
+          </div>
+          <div id="subjectsContainer" class="subjects-container"></div>
+        </div>
+      </aside>
+
+      <section class="results-panel">
+        <div class="panel-card action-card">
+          <div>
+            <p class="eyebrow">계산 실행</p>
+            <h2>한계효율 기반 시간 배분</h2>
+            <p>이 알고리즘은 매 순간 가장 한계효율이 높은 과목에 1시간을 배정하는 근사 최적화 방식입니다.</p>
+          </div>
+          <button id="calculateBtn" class="primary large">계산하기</button>
+        </div>
+
+        <section id="emptyState" class="empty-state">
+          <h2>샘플 데이터를 불러오거나 과목을 직접 입력하세요.</h2>
+          <p>계산 후 요약, 표, 단계별 계산 과정, 그래프가 이 영역에 표시됩니다.</p>
+        </section>
+
+        <section id="resultsSection" class="hidden">
+          <div class="section-heading">
+            <p class="eyebrow">결과 요약</p>
+            <h2>추천 공부 시간 배분</h2>
+          </div>
+          <div id="summaryCards" class="summary-grid"></div>
+
+          <div id="resultWarnings" class="message-stack"></div>
+
+          <div class="panel-card">
+            <h3>과목별 결과표</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>과목명</th>
+                    <th>현재 점수</th>
+                    <th>가중 평균 효율</th>
+                    <th>최대 상승 Aᵢ</th>
+                    <th>계수 kᵢ</th>
+                    <th>등급 보정 Gᵢ</th>
+                    <th>중요도 Wᵢ</th>
+                    <th>신뢰도 Rᵢ</th>
+                    <th>추천 시간</th>
+                    <th>예상 점수</th>
+                    <th>예상 상승량</th>
+                    <th>최종 한계효율</th>
+                    <th>최종 우선순위</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card calculus-panel">
+            <h3>미적분 해석</h3>
+            <p class="formula">Sᵢ(t)-Sᵢ,₀ = ∫₀ᵗ Sᵢ'(x) dx</p>
+            <p>미분은 지금 1시간의 가치를 보여주고, 적분은 지금까지 공부 시간이 만들어 낸 누적 성적 상승 효과를 보여줍니다.</p>
+            <p>(Ēᵢ)는 실제 데이터에서 계산된 시간당 평균 상승량이고, (kᵢ)는 체감효과 함수에 넣기 위해 (Aᵢ)로 나누어 보정한 학습 효율 계수입니다.</p>
+          </div>
+
+          <section class="charts">
+            <div class="section-heading">
+              <p class="eyebrow">그래프</p>
+              <h2>시각화</h2>
+            </div>
+            <div class="chart-grid">
+              <article class="chart-card">
+                <h3>과목별 추천 공부 시간</h3>
+                <canvas id="hoursChart"></canvas>
+              </article>
+              <article class="chart-card">
+                <h3>공부 시간에 따른 예상 점수 함수</h3>
+                <canvas id="scoreChart"></canvas>
+              </article>
+              <article class="chart-card">
+                <h3>한계효율 감소 그래프</h3>
+                <canvas id="marginalChart"></canvas>
+              </article>
+              <article class="chart-card">
+                <h3>최종 우선순위 비교</h3>
+                <canvas id="priorityChart"></canvas>
+              </article>
+              <article class="chart-card wide">
+                <h3>시험 기록 점수 변화</h3>
+                <canvas id="historyChart"></canvas>
+              </article>
+            </div>
+            <div class="panel-card compact-table">
+              <h3>우선순위 구성 요소</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>과목명</th>
+                      <th>Dᵢ(t)</th>
+                      <th>Sᵢ'(t)</th>
+                      <th>Wᵢ</th>
+                      <th>Gᵢ</th>
+                      <th>Rᵢ</th>
+                      <th>Pᵢ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="priorityPartsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="details-section">
+            <div class="section-heading">
+              <p class="eyebrow">계산 과정 투명화</p>
+              <h2>과목별 상세 계산</h2>
+            </div>
+            <div id="detailsContainer" class="details-container"></div>
+          </section>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>naesin-portfolio-manager · 모든 계산은 브라우저에서만 실행됩니다.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
